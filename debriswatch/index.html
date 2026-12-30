@@ -1,0 +1,16 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>DebrisWatch</title><style>
+body{margin:0;padding:22px;font:14px system-ui;color:#e6efff;background:radial-gradient(800px 600px at 25% 30%,#132a6b,transparent),#030613;min-height:100vh}h1{margin:0;font-size:34px;background:linear-gradient(90deg,#67e8f9,#c084fc);-webkit-background-clip:text;color:transparent}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}.c{background:#ffffff0d;border:1px solid #67e8f933;border-radius:18px;padding:14px;backdrop-filter:blur(12px);box-shadow:0 10px 40px #0008}b{display:block;font-size:24px}.w{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:850px){.w{grid-template-columns:1fr}}canvas{width:100%}table{width:100%;border-collapse:collapse}td,th{padding:6px;text-align:right;border-bottom:1px solid #ffffff18}tr[data-i]{cursor:pointer}tr[data-i]:hover,tr.on{background:#c084fc33}small{color:#94a3b8}</style>
+<h1>DebrisWatch</h1><small id=s></small><div class=g id=m></div><div class=w><div class=c><canvas id=v width=600 height=600></canvas><small>Orbit animation. Click a close approach to highlight its two objects.</small></div><div><div class=c><table id=t></table></div><div class=c style="margin-top:14px"><h3>Median position difference from SGP4 (km)</h3><table id=e></table></div></div></div><script src=data.js></script><script>
+s.textContent=`${D.objects} objects · ${D.hours} hours · ${D.source} · screening threshold ${D.limit_km} km`
+m.innerHTML=[['Close approaches',D.events.length],['Recall vs brute force',D.recall+'%'],['Precision',D.precision+'%'],['Fast screening',D.fast_s+' s'],['Brute force',D.brute_s+' s']].map(([a,x])=>`<div class=c>${a}<b>${x}</b></div>`).join('')
+t.innerHTML='<tr><th>Pair<th>Time (min)<th>Miss (km)<th>Collision probability*'+D.events.slice(0,9).map((x,i)=>`<tr data-i=${i}><td>${x.a} & ${x.b}<td>${x.min}<td>${x.km}<td>${x.pc.toExponential(1)}`).join('')+'<tr><td colspan=4><small>*Assumes 0.5 km position uncertainty and 20 m combined radius.</small>'
+e.innerHTML='<tr><th>Model<th>1 h<th>3 h<th>6 h'+Object.entries(D.error).map(([k,x])=>`<tr><td>${k}<td>${x['1 h']}<td>${x['3 h']}<td>${x['6 h']}`).join('')
+let sel=D.events[0];t.onclick=ev=>{let r=ev.target.closest('tr[data-i]');if(r){sel=D.events[r.dataset.i];[...t.rows].forEach(x=>x.className=x==r?'on':'')}}
+const c=v.getContext('2d');let f=0
+function draw(){f+=.25;let k=Math.floor(f)%D.pos[0].length,a=f/250,C=Math.cos(a),S=Math.sin(a);c.clearRect(0,0,600,600)
+let pr=p=>{let x=p[0]*C-p[1]*S,y=p[0]*S+p[1]*C;return[300+x*250,300-(p[2]*.94+y*.34)*250,y]}
+let G=c.createRadialGradient(240,230,20,300,300,231);G.addColorStop(0,'#38bdf8');G.addColorStop(1,'#0b1e54');c.shadowColor='#38bdf8';c.shadowBlur=40;c.fillStyle=G;c.beginPath();c.arc(300,300,231,0,7);c.fill();c.shadowBlur=0
+D.pos.forEach((o,i)=>{let[x,y,z]=pr(o[k]),h=sel&&(i==sel.a||i==sel.b);if(z>0&&Math.hypot(x-300,y-300)<231&&!h)return;c.fillStyle=h?'#fb7185':'#fde68a';c.beginPath();c.arc(x,y,h?7:2,0,7);c.fill()
+if(h){c.strokeStyle='#fb7185';c.beginPath();o.forEach(p=>{let q=pr(p);c.lineTo(q[0],q[1])});c.stroke()}})
+requestAnimationFrame(draw)}draw()</script>
